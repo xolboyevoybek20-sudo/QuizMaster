@@ -3,21 +3,24 @@ package com.quizmaster.videomaker
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -26,114 +29,92 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-enum class QuizCategory(val title: String, val desc: String, val icon: String) {
-    ORTIQCHASINI_TOP("ORTIQCHASINI TOP", "Kataklar ichidan farqli rasmni toping", "🔍"),
-    HAYVONNI_TOP("HAYVONNI TOP", "Rasmga qarab hayvonni toping", "🦁"),
-    TAOMNI_TOP("TAOMNI TOP", "Rasmga qarab taomni toping", "🍕"),
-    FARQINI_TOP("FARQINI TOP", "Rasmlar orasidagi farqni toping", "🎯")
-}
-
-data class VisualQuestion(
+data class OddOneOutLevel(
+    val levelNumber: Int,
+    val difficulty: String,
     val title: String,
-    val bigEmoji: String = "",
-    val options: List<String> = emptyList(),
-    val correctIndex: Int = 0,
-    val gridItems: List<String> = emptyList(),
-    val gridCols: Int = 3,
-    val oddIndex: Int = 0
+    val normalEmoji: String,
+    val oddEmoji: String,
+    val cols: Int,
+    val rows: Int,
+    val oddIndex: Int,
+    val bgColors: List<Color>,
+    val answerHint: String
 )
 
-fun getQuestionsForCategory(category: QuizCategory): List<VisualQuestion> {
-    return when (category) {
-        QuizCategory.ORTIQCHASINI_TOP -> listOf(
-            VisualQuestion(
-                title = "Qaysi biri ortiqcha?",
-                gridItems = listOf("🍎", "🍎", "🍎", "🍎", "🍐", "🍎", "🍎", "🍎", "🍎"),
-                gridCols = 3,
-                oddIndex = 4
-            ),
-            VisualQuestion(
-                title = "Farqli hayvonni toping!",
-                gridItems = listOf("🐶", "🐶", "🐶", "🐱", "🐶", "🐶", "🐶", "🐶", "🐶"),
-                gridCols = 3,
-                oddIndex = 3
-            ),
-            VisualQuestion(
-                title = "Boshqacha yulduzni toping!",
-                gridItems = listOf(
-                    "⭐", "⭐", "⭐", "⭐",
-                    "⭐", "⭐", "🌟", "⭐",
-                    "⭐", "⭐", "⭐", "⭐",
-                    "⭐", "⭐", "⭐", "⭐"
-                ),
-                gridCols = 4,
-                oddIndex = 6
-            ),
-            VisualQuestion(
-                title = "Qaysi mashina farqli?",
-                gridItems = listOf(
-                    "🚗", "🚗", "🚗", "🚗",
-                    "🚗", "🚗", "🚗", "🚗",
-                    "🚕", "🚗", "🚗", "🚗",
-                    "🚗", "🚗", "🚗", "🚗"
-                ),
-                gridCols = 4,
-                oddIndex = 8
-            )
-        )
-        QuizCategory.HAYVONNI_TOP -> listOf(
-            VisualQuestion("Bu qaysi hayvon?", "🦁", listOf("Arslon", "Yo'lbars", "Ayiq", "Bo'ri"), 0),
-            VisualQuestion("Bu qaysi hayvon?", "🐘", listOf("Karkidon", "Fil", "Begemot", "Jirafa"), 1),
-            VisualQuestion("Bu qaysi hayvon?", "🐧", listOf("O'rdak", "Qarg'a", "Pingvin", "Burgut"), 2),
-            VisualQuestion("Bu qaysi hayvon?", "🦒", listOf("Zebra", "Ot", "Tuya", "Jirafa"), 3)
-        )
-        QuizCategory.TAOMNI_TOP -> listOf(
-            VisualQuestion("Bu qaysi taom?", "🍕", listOf("Pizza", "Burger", "Lavash", "Sushi"), 0),
-            VisualQuestion("Bu qaysi meva?", "🍉", listOf("Qovun", "Tarvuz", "Olma", "Anor"), 1),
-            VisualQuestion("Bu qaysi taom?", "🍔", listOf("Hot-dog", "Somsa", "Burger", "Pitsa"), 2),
-            VisualQuestion("Bu qaysi shirinlik?", "🍩", listOf("Tort", "Muzqaymoq", "Shokolad", "Pontchik"), 3)
-        )
-        QuizCategory.FARQINI_TOP -> listOf(
-            VisualQuestion(
-                title = "Qaysi belgi boshqacha?",
-                gridItems = listOf("⚽", "⚽", "⚽", "⚽", "⚽", "🏀", "⚽", "⚽", "⚽"),
-                gridCols = 3,
-                oddIndex = 5
-            ),
-            VisualQuestion(
-                title = "Farqli smaylikni toping!",
-                gridItems = listOf(
-                    "😀", "😀", "😀", "😀",
-                    "😀", "😉", "😀", "😀",
-                    "😀", "😀", "😀", "😀",
-                    "😀", "😀", "😀", "😀"
-                ),
-                gridCols = 4,
-                oddIndex = 5
-            ),
-            VisualQuestion(
-                title = "Boshqacha gulni toping!",
-                gridItems = listOf("🌸", "🌸", "🌹", "🌸", "🌸", "🌸", "🌸", "🌸", "🌸"),
-                gridCols = 3,
-                oddIndex = 2
-            ),
-            VisualQuestion(
-                title = "Qaysi yurak boshqacha?",
-                gridItems = listOf(
-                    "❤️", "❤️", "❤️", "❤️",
-                    "❤️", "❤️", "❤️", "❤️",
-                    "❤️", "❤️", "❤️", "💙",
-                    "❤️", "❤️", "❤️", "❤️"
-                ),
-                gridCols = 4,
-                oddIndex = 11
-            )
-        )
-    }
-}
-
-val bgBrush = Brush.verticalGradient(
-    colors = listOf(Color(0xFF0F172A), Color(0xFF1E293B))
+val alienQuizLevels = listOf(
+    OddOneOutLevel(
+        levelNumber = 1,
+        difficulty = "OSON",
+        title = "ORTIQCHASINI TOPING!",
+        normalEmoji = "🐱",
+        oddEmoji = "🐸",
+        cols = 5,
+        rows = 6,
+        oddIndex = 13,
+        bgColors = listOf(Color(0xFF4C1D95), Color(0xFF2563EB)),
+        answerHint = "Yashil baqa!"
+    ),
+    OddOneOutLevel(
+        levelNumber = 2,
+        difficulty = "OSON",
+        title = "ORTIQCHASINI TOPING!",
+        normalEmoji = "😀",
+        oddEmoji = "😈",
+        cols = 5,
+        rows = 6,
+        oddIndex = 6,
+        bgColors = listOf(Color(0xFF047857), Color(0xFF10B981)),
+        answerHint = "Binafsha smaylik!"
+    ),
+    OddOneOutLevel(
+        levelNumber = 3,
+        difficulty = "OSON",
+        title = "ORTIQCHASINI TOPING!",
+        normalEmoji = "🍕",
+        oddEmoji = "🍔",
+        cols = 5,
+        rows = 6,
+        oddIndex = 22,
+        bgColors = listOf(Color(0xFFBE185D), Color(0xFFEC4899)),
+        answerHint = "Burger!"
+    ),
+    OddOneOutLevel(
+        levelNumber = 4,
+        difficulty = "O'RTA",
+        title = "ORTIQCHASINI TOPING!",
+        normalEmoji = "🚗",
+        oddEmoji = "🚕",
+        cols = 6,
+        rows = 7,
+        oddIndex = 18,
+        bgColors = listOf(Color(0xFF1D4ED8), Color(0xFF3B82F6)),
+        answerHint = "Sariq taksi!"
+    ),
+    OddOneOutLevel(
+        levelNumber = 5,
+        difficulty = "O'RTA",
+        title = "ORTIQCHASINI TOPING!",
+        normalEmoji = "🍎",
+        oddEmoji = "🍅",
+        cols = 6,
+        rows = 7,
+        oddIndex = 31,
+        bgColors = listOf(Color(0xFF6D28D9), Color(0xFF9333EA)),
+        answerHint = "Pomidor!"
+    ),
+    OddOneOutLevel(
+        levelNumber = 6,
+        difficulty = "QIYIN",
+        title = "ORTIQCHASINI TOPING!",
+        normalEmoji = "⭐",
+        oddEmoji = "🌟",
+        cols = 6,
+        rows = 7,
+        oddIndex = 9,
+        bgColors = listOf(Color(0xFF0F766E), Color(0xFF14B8A6)),
+        answerHint = "Yaltiroq yulduz!"
+    )
 )
 
 class MainActivity : ComponentActivity() {
@@ -141,478 +122,369 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                QuizMasterVisualApp()
+                AlienQuizStyleApp()
             }
         }
     }
 }
 
 @Composable
-fun QuizMasterVisualApp() {
-    var currentScreen by remember { mutableStateOf("home") }
-    var selectedCategory by remember { mutableStateOf(QuizCategory.ORTIQCHASINI_TOP) }
-    var isLongVideo by remember { mutableStateOf(true) }
-    var timerSeconds by remember { mutableStateOf(7) }
-    var currentIndex by remember { mutableStateOf(0) }
+fun AlienQuizStyleApp() {
+    var currentScreen by remember { mutableStateOf("home") } // home, play, result
+    var levelIndex by remember { mutableStateOf(0) }
+    var autoPlayMode by remember { mutableStateOf(true) }
     var score by remember { mutableStateOf(0) }
 
-    val questions = remember(selectedCategory) { getQuestionsForCategory(selectedCategory) }
+    when (currentScreen) {
+        "home" -> AlienHomeScreen(
+            autoPlayMode = autoPlayMode,
+            onToggleAuto = { autoPlayMode = it },
+            onStart = {
+                levelIndex = 0
+                score = 0
+                currentScreen = "play"
+            }
+        )
+        "play" -> AlienQuizGameScreen(
+            level = alienQuizLevels[levelIndex],
+            totalLevels = alienQuizLevels.size,
+            autoPlayMode = autoPlayMode,
+            onCorrect = { score++ },
+            onNext = {
+                if (levelIndex + 1 < alienQuizLevels.size) {
+                    levelIndex++
+                } else {
+                    currentScreen = "result"
+                }
+            },
+            onHome = { currentScreen = "home" }
+        )
+        "result" -> AlienResultScreen(
+            score = score,
+            total = alienQuizLevels.size,
+            onRestart = {
+                levelIndex = 0
+                score = 0
+                currentScreen = "play"
+            },
+            onHome = { currentScreen = "home" }
+        )
+    }
+}
 
+@Composable
+fun AlienHomeScreen(
+    autoPlayMode: Boolean,
+    onToggleAuto: (Boolean) -> Unit,
+    onStart: () -> Unit
+) {
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(bgBrush)
-    ) {
-        when (currentScreen) {
-            "home" -> HomeScreen(onStartClick = { currentScreen = "categories" })
-            "categories" -> CategorySelectionScreen(
-                onCategorySelect = { category ->
-                    selectedCategory = category
-                    currentScreen = "config"
-                },
-                onBack = { currentScreen = "home" }
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(Color(0xFF4C1D95), Color(0xFF1E1B4B))
+                )
             )
-            "config" -> ConfigScreen(
-                category = selectedCategory,
-                isLongVideo = isLongVideo,
-                onFormatChange = { isLongVideo = it },
-                timerSeconds = timerSeconds,
-                onTimerChange = { timerSeconds = it },
-                onStartGame = {
-                    currentIndex = 0
-                    score = 0
-                    currentScreen = "quiz"
-                },
-                onBack = { currentScreen = "categories" }
-            )
-            "quiz" -> VisualQuizScreen(
-                category = selectedCategory,
-                question = questions[currentIndex],
-                questionNumber = currentIndex + 1,
-                totalQuestions = questions.size,
-                timerSeconds = timerSeconds,
-                onAnswerSelected = { isCorrect ->
-                    if (isCorrect) score++
-                },
-                onNext = {
-                    if (currentIndex + 1 < questions.size) {
-                        currentIndex++
-                    } else {
-                        currentScreen = "result"
-                    }
-                }
-            )
-            "result" -> ResultScreen(
-                score = score,
-                total = questions.size,
-                onRestart = {
-                    currentIndex = 0
-                    score = 0
-                    currentScreen = "quiz"
-                },
-                onHome = { currentScreen = "home" }
-            )
-        }
-    }
-}
-
-@Composable
-fun HomeScreen(onStartClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
             .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        contentAlignment = Alignment.Center
     ) {
-        Text(text = "🎯", fontSize = 64.sp)
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = "QUIZ MASTER",
-            fontSize = 36.sp,
-            fontWeight = FontWeight.Black,
-            color = Color(0xFF38BDF8),
-            letterSpacing = 2.sp
-        )
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "Rasmli Viktorina Video Studiyasi",
-            fontSize = 16.sp,
-            color = Color(0xFF94A3B8)
-        )
-        Spacer(modifier = Modifier.height(48.dp))
-        Button(
-            onClick = onStartClick,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22C55E)),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier
-                .fillMaxWidth(0.9f)
-                .height(62.dp)
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
+            Text(text = "🎉", fontSize = 64.sp)
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "YANGI O'YIN BOSHLASH",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
+                text = "ALIEN QUIZ",
+                fontSize = 40.sp,
+                fontWeight = FontWeight.Black,
+                color = Color(0xFFFDE047),
+                letterSpacing = 2.sp
             )
-        }
-    }
-}
-
-@Composable
-fun CategorySelectionScreen(
-    onCategorySelect: (QuizCategory) -> Unit,
-    onBack: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp)
-    ) {
-        Spacer(modifier = Modifier.height(16.dp))
-        Text(
-            text = "BO'LIMNI TANLANG",
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f)
-        ) {
-            items(QuizCategory.entries.toTypedArray()) { category ->
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(145.dp)
-                        .clickable { onCategorySelect(category) }
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(text = category.icon, fontSize = 32.sp)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = category.title,
-                            color = Color(0xFF38BDF8),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            textAlign = TextAlign.Center
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = category.desc,
-                            color = Color(0xFF94A3B8),
-                            fontSize = 11.sp,
-                            textAlign = TextAlign.Center,
-                            lineHeight = 14.sp
-                        )
-                    }
-                }
-            }
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-        OutlinedButton(
-            onClick = onBack,
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-        ) {
-            Text("ORQAGA", color = Color.White, fontWeight = FontWeight.Bold)
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-    }
-}
-
-@Composable
-fun ConfigScreen(
-    category: QuizCategory,
-    isLongVideo: Boolean,
-    onFormatChange: (Boolean) -> Unit,
-    timerSeconds: Int,
-    onTimerChange: (Int) -> Unit,
-    onStartGame: () -> Unit,
-    onBack: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(20.dp),
-        verticalArrangement = Arrangement.SpaceBetween
-    ) {
-        Column {
-            Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "${category.icon} ${category.title}",
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
+                text = "Ortiqchasini Top — Video Maker",
+                fontSize = 16.sp,
+                color = Color.White.copy(alpha = 0.85f)
             )
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(36.dp))
 
-            Text("1. VIDEO FORMATI", color = Color(0xFF94A3B8), fontSize = 13.sp)
-            Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
-                Button(
-                    onClick = { onFormatChange(true) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (isLongVideo) Color(0xFF38BDF8) else Color(0xFF334155)
-                    ),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("16:9 ODDIY", color = if (isLongVideo) Color(0xFF0F172A) else Color.White, fontWeight = FontWeight.Bold)
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Button(
-                    onClick = { onFormatChange(false) },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = if (!isLongVideo) Color(0xFF38BDF8) else Color(0xFF334155)
-                    ),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("9:16 SHORTS", color = if (!isLongVideo) Color(0xFF0F172A) else Color.White, fontWeight = FontWeight.Bold)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            Text("2. TAYMER: $timerSeconds soniya", color = Color(0xFF94A3B8), fontSize = 13.sp)
-            Slider(
-                value = timerSeconds.toFloat(),
-                onValueChange = { onTimerChange(it.toInt()) },
-                valueRange = 5f..15f,
-                colors = SliderDefaults.colors(thumbColor = Color(0xFF38BDF8))
-            )
-        }
-
-        Column {
-            Button(
-                onClick = onStartGame,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22C55E)),
-                shape = RoundedCornerShape(16.dp),
+            // Video rejimi (Avto-o'tish) tugmasi
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(58.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .clickable { onToggleAuto(!autoPlayMode) }
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Checkbox(
+                    checked = autoPlayMode,
+                    onCheckedChange = onToggleAuto,
+                    colors = CheckboxDefaults.colors(checkedColor = Color(0xFF22C55E))
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "YouTube Avto-o'tish rejimi",
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 15.sp
+                )
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            Button(
+                onClick = onStart,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22C55E)),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier
+                    .fillMaxWidth(0.9f)
+                    .height(64.dp)
+                    .border(3.dp, Color(0xFFFDE047), RoundedCornerShape(18.dp))
             ) {
                 Text(
                     text = "O'YINNI BOSHLASH",
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.ExtraBold,
                     color = Color.White
                 )
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            OutlinedButton(
-                onClick = onBack,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth().height(50.dp)
-            ) {
-                Text("ORQAGA", color = Color.White)
             }
         }
     }
 }
 
 @Composable
-fun VisualQuizScreen(
-    category: QuizCategory,
-    question: VisualQuestion,
-    questionNumber: Int,
-    totalQuestions: Int,
-    timerSeconds: Int,
-    onAnswerSelected: (Boolean) -> Unit,
-    onNext: () -> Unit
+fun AlienQuizGameScreen(
+    level: OddOneOutLevel,
+    totalLevels: Int,
+    autoPlayMode: Boolean,
+    onCorrect: () -> Unit,
+    onNext: () -> Unit,
+    onHome: () -> Unit
 ) {
-    var selectedIndex by remember(questionNumber) { mutableStateOf<Int?>(null) }
-    var timeLeft by remember(questionNumber) { mutableStateOf(timerSeconds) }
+    val totalTime = 10
+    var timeLeft by remember(level.levelNumber) { mutableStateOf(totalTime) }
+    var isRevealed by remember(level.levelNumber) { mutableStateOf(false) }
+    var clickedIndex by remember(level.levelNumber) { mutableStateOf<Int?>(null) }
 
-    LaunchedEffect(questionNumber, selectedIndex) {
-        if (selectedIndex == null) {
+    val totalCells = level.cols * level.rows
+    val items = remember(level.levelNumber) {
+        List(totalCells) { idx ->
+            if (idx == level.oddIndex) level.oddEmoji else level.normalEmoji
+        }
+    }
+
+    LaunchedEffect(level.levelNumber, isRevealed) {
+        if (!isRevealed) {
             while (timeLeft > 0) {
                 delay(1000L)
                 timeLeft--
             }
-            if (timeLeft == 0 && selectedIndex == null) {
-                selectedIndex = -1
+            if (timeLeft == 0) {
+                isRevealed = true
             }
+        } else if (autoPlayMode) {
+            delay(2500L)
+            onNext()
         }
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.SpaceBetween
+            .background(Brush.verticalGradient(colors = level.bgColors))
+            .padding(horizontal = 12.dp, vertical = 16.dp)
     ) {
-        // Ustki panel
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = "Savol $questionNumber / $totalQuestions",
-                color = Color(0xFF94A3B8),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (timeLeft <= 3) Color(0xFFEF4444) else Color(0xFF334155))
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = "$timeLeft s",
-                    color = Color.White,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-
-        // Savol sarlavhasi
-        Text(
-            text = question.title,
-            color = Color.White,
-            fontSize = 24.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(vertical = 8.dp)
-        )
-
-        // Rasmli kataklar (Ortiqchasini top / Farqini top)
-        if (question.gridItems.isNotEmpty()) {
-            LazyVerticalGrid(
-                columns = GridCells.Fixed(question.gridCols),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+            // Ustki panel: Raund raqami + Sarlavha + Chiqish
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(340.dp)
+                    .padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                itemsIndexed(question.gridItems) { index, emoji ->
-                    val isAnswered = selectedIndex != null
-                    val isOdd = index == question.oddIndex
-                    val isClicked = index == selectedIndex
-
-                    val bgColor = when {
-                        !isAnswered -> Color(0xFF334155)
-                        isOdd -> Color(0xFF22C55E)
-                        isClicked && !isOdd -> Color(0xFFEF4444)
-                        else -> Color(0xFF1E293B)
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .aspectRatio(1f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(bgColor)
-                            .border(
-                                width = if (isAnswered && isOdd) 3.dp else 0.dp,
-                                color = Color.Yellow,
-                                shape = RoundedCornerShape(14.dp)
-                            )
-                            .clickable(enabled = !isAnswered) {
-                                selectedIndex = index
-                                onAnswerSelected(isOdd)
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = emoji,
-                            fontSize = if (question.gridCols == 3) 40.sp else 30.sp
-                        )
-                    }
-                }
-            }
-        } else {
-            // Katta emoji + variantlar (Hayvonni top / Taomni top)
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(170.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                    Text(text = question.bigEmoji, fontSize = 96.sp)
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                question.options.forEachIndexed { index, optionText ->
-                    val isAnswered = selectedIndex != null
-                    val isCorrect = index == question.correctIndex
-                    val isClicked = index == selectedIndex
-
-                    val targetColor = when {
-                        !isAnswered -> Color(0xFF334155)
-                        isCorrect -> Color(0xFF22C55E)
-                        isClicked && !isCorrect -> Color(0xFFEF4444)
-                        else -> Color(0xFF334155)
-                    }
-                    val bgColor by animateColorAsState(targetColor, label = "optColor")
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(bgColor)
-                            .clickable(enabled = !isAnswered) {
-                                selectedIndex = index
-                                onAnswerSelected(isCorrect)
-                            }
-                            .padding(16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = optionText,
-                            color = Color.White,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-            }
-        }
-
-        // Keyingisi tugmasi
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(70.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            if (selectedIndex != null) {
-                Button(
-                    onClick = onNext,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8)),
-                    shape = RoundedCornerShape(14.dp),
+                Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(54.dp)
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFFDE047))
+                        .border(2.dp, Color.White, CircleShape),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (questionNumber == totalQuestions) "NATIJANI KO'RISH" else "KEYINGI SAVOL",
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF0F172A)
+                        text = "${level.levelNumber}",
+                        color = Color(0xFF4C1D95),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Black
                     )
+                }
+
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = if (isRevealed) "VAQT TUGADI!" else level.title,
+                        color = Color.White,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 1.sp
+                    )
+                    Text(
+                        text = if (isRevealed) level.answerHint else "${level.difficulty} • $level.levelNumber / $totalLevels",
+                        color = Color(0xFFFDE047),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.White.copy(alpha = 0.2f))
+                        .clickable { onHome() }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                ) {
+                    Text(text = "🏠", fontSize = 18.sp)
+                }
+            }
+
+            // O'yin ramkasi (Alien Quiz uslubidagi sariq-oq ramka)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(vertical = 12.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(Color(0xFFFFFBEB))
+                    .border(
+                        width = 5.dp,
+                        color = Color(0xFFFDE047),
+                        shape = RoundedCornerShape(22.dp)
+                    )
+                    .padding(8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(level.cols),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    itemsIndexed(items) { index, emoji ->
+                        val isOdd = index == level.oddIndex
+                        val cellScale by animateFloatAsState(
+                            targetValue = if (isRevealed && isOdd) 1.35f else 1f,
+                            animationSpec = tween(400),
+                            label = "oddScale"
+                        )
+                        val cellAlpha = if (isRevealed && !isOdd) 0.2f else 1f
+
+                        Box(
+                            modifier = Modifier
+                                .aspectRatio(1f)
+                                .scale(cellScale)
+                                .alpha(cellAlpha)
+                                .clip(CircleShape)
+                                .then(
+                                    if (isRevealed && isOdd) {
+                                        Modifier
+                                            .background(Color.White)
+                                            .border(
+                                                width = 4.dp,
+                                                brush = Brush.sweepGradient(
+                                                    listOf(
+                                                        Color.Red,
+                                                        Color.Yellow,
+                                                        Color.Green,
+                                                        Color.Cyan,
+                                                        Color.Magenta,
+                                                        Color.Red
+                                                    )
+                                                ),
+                                                shape = CircleShape
+                                            )
+                                    } else {
+                                        Modifier
+                                    }
+                                )
+                                .clickable(enabled = !isRevealed) {
+                                    clickedIndex = index
+                                    isRevealed = true
+                                    if (isOdd) onCorrect()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = emoji,
+                                fontSize = if (level.cols == 5) 34.sp else 28.sp
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Pastki progress-bar taymer (Alien Quiz uslubida)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(17.dp))
+                        .background(Color.White.copy(alpha = 0.25f))
+                        .border(2.dp, Color.White, RoundedCornerShape(17.dp)),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    val progress = timeLeft.toFloat() / totalTime.toFloat()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .fillMaxWidth(progress)
+                            .clip(RoundedCornerShape(17.dp))
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = if (timeLeft <= 3) {
+                                        listOf(Color(0xFFEF4444), Color(0xFFF97316))
+                                    } else {
+                                        listOf(Color(0xFFF472B6), Color(0xFFFDE047), Color(0xFF22C55E))
+                                    }
+                                )
+                            )
+                    )
+                    Text(
+                        text = if (isRevealed) "✨ ${level.answerHint} ✨" else "⏱ $timeLeft s",
+                        color = Color(0xFF1E1B4B),
+                        fontWeight = FontWeight.Black,
+                        fontSize = 15.sp,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
+
+                if (isRevealed && !autoPlayMode) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    Button(
+                        onClick = onNext,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFDE047)),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                    ) {
+                        Text(
+                            text = if (level.levelNumber == totalLevels) "NATIJANI KO'RISH" else "KEYINGI RAUND",
+                            color = Color(0xFF4C1D95),
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 16.sp
+                        )
+                    }
                 }
             }
         }
@@ -620,54 +492,60 @@ fun VisualQuizScreen(
 }
 
 @Composable
-fun ResultScreen(
+fun AlienResultScreen(
     score: Int,
     total: Int,
     onRestart: () -> Unit,
     onHome: () -> Unit
 ) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(Color(0xFF4C1D95), Color(0xFF2563EB))
+                )
+            )
             .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        contentAlignment = Alignment.Center
     ) {
-        Text(text = "🏆", fontSize = 64.sp)
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = "NATIJA",
-            fontSize = 32.sp,
-            fontWeight = FontWeight.ExtraBold,
-            color = Color(0xFF38BDF8)
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(
-            text = "$score / $total",
-            fontSize = 54.sp,
-            fontWeight = FontWeight.Bold,
-            color = Color.White
-        )
-        Spacer(modifier = Modifier.height(36.dp))
-        Button(
-            onClick = onRestart,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22C55E)),
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth(0.85f)
-                .height(54.dp)
-        ) {
-            Text("QAYTA O'YNASH", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-        OutlinedButton(
-            onClick = onHome,
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier
-                .fillMaxWidth(0.85f)
-                .height(54.dp)
-        ) {
-            Text("BOSH MENYU", fontSize = 16.sp, color = Color.White)
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(text = "🏆", fontSize = 72.sp)
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "AJOYIB NATIJA!",
+                fontSize = 32.sp,
+                fontWeight = FontWeight.Black,
+                color = Color(0xFFFDE047)
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "$score / $total",
+                fontSize = 56.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Color.White
+            )
+            Spacer(modifier = Modifier.height(36.dp))
+            Button(
+                onClick = onRestart,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22C55E)),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .height(56.dp)
+            ) {
+                Text("QAYTA O'YNASH", fontSize = 18.sp, fontWeight = FontWeight.Bold, color = Color.White)
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = onHome,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth(0.85f)
+                    .height(56.dp)
+            ) {
+                Text("BOSH MENYU", fontSize = 16.sp, color = Color.White)
+            }
         }
     }
 }
