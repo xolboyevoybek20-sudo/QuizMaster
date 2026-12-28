@@ -5,11 +5,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,41 +26,111 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-enum class QuizCategory(val title: String, val desc: String) {
-    ODD_ONE_OUT("FIND THE ODD ONE OUT", "4x4 dan 8x8 gacha farqni toping"),
-    ANIMAL_EMOJI("GUESS THE ANIMAL", "Emoji orqali hayvonni toping"),
-    FOOD("GUESS THE FOOD", "Emoji orqali taomni toping"),
-    SPOT_DIFF("SPOT THE DIFFERENCE", "Farqlarni toping")
+enum class QuizCategory(val title: String, val desc: String, val icon: String) {
+    ORTIQCHASINI_TOP("ORTIQCHASINI TOP", "Kataklar ichidan farqli rasmni toping", "🔍"),
+    HAYVONNI_TOP("HAYVONNI TOP", "Rasmga qarab hayvonni toping", "🦁"),
+    TAOMNI_TOP("TAOMNI TOP", "Rasmga qarab taomni toping", "🍕"),
+    FARQINI_TOP("FARQINI TOP", "Rasmlar orasidagi farqni toping", "🎯")
 }
 
-data class QuizQuestion(
-    val question: String,
-    val options: List<String>,
-    val correctIndex: Int
+data class VisualQuestion(
+    val title: String,
+    val bigEmoji: String = "",
+    val options: List<String> = emptyList(),
+    val correctIndex: Int = 0,
+    val gridItems: List<String> = emptyList(),
+    val gridCols: Int = 3,
+    val oddIndex: Int = 0
 )
 
-val sampleQuestions = listOf(
-    QuizQuestion(
-        question = "Dunyodagi eng baland cho'qqi qaysi?",
-        options = listOf("K2", "Everest", "Kilimanjaro", "Elbrus"),
-        correctIndex = 1
-    ),
-    QuizQuestion(
-        question = "Quyosh tizimidagi eng katta sayyora qaysi?",
-        options = listOf("Mars", "Venera", "Yupiter", "Saturn"),
-        correctIndex = 2
-    ),
-    QuizQuestion(
-        question = "O'zbekiston poytaxti qaysi shahar?",
-        options = listOf("Samarqand", "Buxoro", "Xiva", "Toshkent"),
-        correctIndex = 3
-    ),
-    QuizQuestion(
-        question = "Suvning kimyoviy formulasi qaysi?",
-        options = listOf("H2O", "CO2", "O2", "NaCl"),
-        correctIndex = 0
-    )
-)
+fun getQuestionsForCategory(category: QuizCategory): List<VisualQuestion> {
+    return when (category) {
+        QuizCategory.ORTIQCHASINI_TOP -> listOf(
+            VisualQuestion(
+                title = "Qaysi biri ortiqcha?",
+                gridItems = listOf("🍎", "🍎", "🍎", "🍎", "🍐", "🍎", "🍎", "🍎", "🍎"),
+                gridCols = 3,
+                oddIndex = 4
+            ),
+            VisualQuestion(
+                title = "Farqli hayvonni toping!",
+                gridItems = listOf("🐶", "🐶", "🐶", "🐱", "🐶", "🐶", "🐶", "🐶", "🐶"),
+                gridCols = 3,
+                oddIndex = 3
+            ),
+            VisualQuestion(
+                title = "Boshqacha yulduzni toping!",
+                gridItems = listOf(
+                    "⭐", "⭐", "⭐", "⭐",
+                    "⭐", "⭐", "🌟", "⭐",
+                    "⭐", "⭐", "⭐", "⭐",
+                    "⭐", "⭐", "⭐", "⭐"
+                ),
+                gridCols = 4,
+                oddIndex = 6
+            ),
+            VisualQuestion(
+                title = "Qaysi mashina farqli?",
+                gridItems = listOf(
+                    "🚗", "🚗", "🚗", "🚗",
+                    "🚗", "🚗", "🚗", "🚗",
+                    "🚕", "🚗", "🚗", "🚗",
+                    "🚗", "🚗", "🚗", "🚗"
+                ),
+                gridCols = 4,
+                oddIndex = 8
+            )
+        )
+        QuizCategory.HAYVONNI_TOP -> listOf(
+            VisualQuestion("Bu qaysi hayvon?", "🦁", listOf("Arslon", "Yo'lbars", "Ayiq", "Bo'ri"), 0),
+            VisualQuestion("Bu qaysi hayvon?", "🐘", listOf("Karkidon", "Fil", "Begemot", "Jirafa"), 1),
+            VisualQuestion("Bu qaysi hayvon?", "🐧", listOf("O'rdak", "Qarg'a", "Pingvin", "Burgut"), 2),
+            VisualQuestion("Bu qaysi hayvon?", "🦒", listOf("Zebra", "Ot", "Tuya", "Jirafa"), 3)
+        )
+        QuizCategory.TAOMNI_TOP -> listOf(
+            VisualQuestion("Bu qaysi taom?", "🍕", listOf("Pizza", "Burger", "Lavash", "Sushi"), 0),
+            VisualQuestion("Bu qaysi meva?", "🍉", listOf("Qovun", "Tarvuz", "Olma", "Anor"), 1),
+            VisualQuestion("Bu qaysi taom?", "🍔", listOf("Hot-dog", "Somsa", "Burger", "Pitsa"), 2),
+            VisualQuestion("Bu qaysi shirinlik?", "🍩", listOf("Tort", "Muzqaymoq", "Shokolad", "Pontchik"), 3)
+        )
+        QuizCategory.FARQINI_TOP -> listOf(
+            VisualQuestion(
+                title = "Qaysi belgi boshqacha?",
+                gridItems = listOf("⚽", "⚽", "⚽", "⚽", "⚽", "🏀", "⚽", "⚽", "⚽"),
+                gridCols = 3,
+                oddIndex = 5
+            ),
+            VisualQuestion(
+                title = "Farqli smaylikni toping!",
+                gridItems = listOf(
+                    "😀", "😀", "😀", "😀",
+                    "😀", "😉", "😀", "😀",
+                    "😀", "😀", "😀", "😀",
+                    "😀", "😀", "😀", "😀"
+                ),
+                gridCols = 4,
+                oddIndex = 5
+            ),
+            VisualQuestion(
+                title = "Boshqacha gulni toping!",
+                gridItems = listOf("🌸", "🌸", "🌹", "🌸", "🌸", "🌸", "🌸", "🌸", "🌸"),
+                gridCols = 3,
+                oddIndex = 2
+            ),
+            VisualQuestion(
+                title = "Qaysi yurak boshqacha?",
+                gridItems = listOf(
+                    "❤️", "❤️", "❤️", "❤️",
+                    "❤️", "❤️", "❤️", "❤️",
+                    "❤️", "❤️", "❤️", "💙",
+                    "❤️", "❤️", "❤️", "❤️"
+                ),
+                gridCols = 4,
+                oddIndex = 11
+            )
+        )
+    }
+}
 
 val bgBrush = Brush.verticalGradient(
     colors = listOf(Color(0xFF0F172A), Color(0xFF1E293B))
@@ -69,21 +141,22 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             MaterialTheme {
-                QuizMasterBaseApp()
+                QuizMasterVisualApp()
             }
         }
     }
 }
 
 @Composable
-fun QuizMasterBaseApp() {
-    var currentScreen by remember { mutableStateOf("home") } // home, categories, config, quiz, result
-    var selectedCategory by remember { mutableStateOf<QuizCategory?>(null) }
-    
+fun QuizMasterVisualApp() {
+    var currentScreen by remember { mutableStateOf("home") }
+    var selectedCategory by remember { mutableStateOf(QuizCategory.ORTIQCHASINI_TOP) }
     var isLongVideo by remember { mutableStateOf(true) }
-    var totalQuestions by remember { mutableStateOf(4) }
     var timerSeconds by remember { mutableStateOf(7) }
+    var currentIndex by remember { mutableStateOf(0) }
     var score by remember { mutableStateOf(0) }
+
+    val questions = remember(selectedCategory) { getQuestionsForCategory(selectedCategory) }
 
     Box(
         modifier = Modifier
@@ -91,9 +164,7 @@ fun QuizMasterBaseApp() {
             .background(bgBrush)
     ) {
         when (currentScreen) {
-            "home" -> HomeScreen(
-                onStartClick = { currentScreen = "categories" }
-            )
+            "home" -> HomeScreen(onStartClick = { currentScreen = "categories" })
             "categories" -> CategorySelectionScreen(
                 onCategorySelect = { category ->
                     selectedCategory = category
@@ -102,35 +173,40 @@ fun QuizMasterBaseApp() {
                 onBack = { currentScreen = "home" }
             )
             "config" -> ConfigScreen(
-                category = selectedCategory!!,
+                category = selectedCategory,
                 isLongVideo = isLongVideo,
                 onFormatChange = { isLongVideo = it },
-                totalQuestions = totalQuestions,
-                onCountChange = { totalQuestions = it },
                 timerSeconds = timerSeconds,
                 onTimerChange = { timerSeconds = it },
                 onStartGame = {
+                    currentIndex = 0
                     score = 0
                     currentScreen = "quiz"
                 },
                 onBack = { currentScreen = "categories" }
             )
-            "quiz" -> QuizScreen(
-                question = sampleQuestions[0],
-                questionNumber = 1,
-                totalQuestions = totalQuestions,
+            "quiz" -> VisualQuizScreen(
+                category = selectedCategory,
+                question = questions[currentIndex],
+                questionNumber = currentIndex + 1,
+                totalQuestions = questions.size,
                 timerSeconds = timerSeconds,
                 onAnswerSelected = { isCorrect ->
                     if (isCorrect) score++
                 },
                 onNext = {
-                    currentScreen = "result"
+                    if (currentIndex + 1 < questions.size) {
+                        currentIndex++
+                    } else {
+                        currentScreen = "result"
+                    }
                 }
             )
             "result" -> ResultScreen(
                 score = score,
-                total = totalQuestions,
+                total = questions.size,
                 onRestart = {
+                    currentIndex = 0
                     score = 0
                     currentScreen = "quiz"
                 },
@@ -149,16 +225,18 @@ fun HomeScreen(onStartClick: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        Text(text = "🎯", fontSize = 64.sp)
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = "QUIZ MASTER",
-            fontSize = 38.sp,
+            fontSize = 36.sp,
             fontWeight = FontWeight.Black,
             color = Color(0xFF38BDF8),
-            letterSpacing = 3.sp
+            letterSpacing = 2.sp
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "YouTube Video Maker Pro",
+            text = "Rasmli Viktorina Video Studiyasi",
             fontSize = 16.sp,
             color = Color(0xFF94A3B8)
         )
@@ -169,10 +247,10 @@ fun HomeScreen(onStartClick: () -> Unit) {
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier
                 .fillMaxWidth(0.9f)
-                .height(65.dp)
+                .height(62.dp)
         ) {
             Text(
-                text = "YANGI LOYIHA YARATISH",
+                text = "YANGI O'YIN BOSHLASH",
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
@@ -191,46 +269,52 @@ fun CategorySelectionScreen(
             .fillMaxSize()
             .padding(16.dp)
     ) {
+        Spacer(modifier = Modifier.height(16.dp))
         Text(
-            text = "VIKTORINA TURINI TANLANG",
-            fontSize = 22.sp,
+            text = "BO'LIMNI TANLANG",
+            fontSize = 24.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White,
-            modifier = Modifier.padding(vertical = 12.dp)
+            modifier = Modifier.padding(bottom = 16.dp)
         )
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.weight(1f)
         ) {
             items(QuizCategory.entries.toTypedArray()) { category ->
                 Card(
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (category == QuizCategory.ODD_ONE_OUT)
-                            Color(0xFF334155) else Color(0xFF1E293B)
-                    ),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
-                        .height(110.dp)
+                        .fillMaxWidth()
+                        .height(145.dp)
                         .clickable { onCategorySelect(category) }
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(12.dp),
-                        verticalArrangement = Arrangement.Center
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        Text(text = category.icon, fontSize = 32.sp)
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = category.title,
                             color = Color(0xFF38BDF8),
                             fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = category.desc,
                             color = Color(0xFF94A3B8),
-                            fontSize = 12.sp
+                            fontSize = 11.sp,
+                            textAlign = TextAlign.Center,
+                            lineHeight = 14.sp
                         )
                     }
                 }
@@ -239,10 +323,14 @@ fun CategorySelectionScreen(
         Spacer(modifier = Modifier.height(16.dp))
         OutlinedButton(
             onClick = onBack,
-            modifier = Modifier.fillMaxWidth()
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
         ) {
-            Text("ORQAGA", color = Color.White)
+            Text("ORQAGA", color = Color.White, fontWeight = FontWeight.Bold)
         }
+        Spacer(modifier = Modifier.height(12.dp))
     }
 }
 
@@ -251,8 +339,6 @@ fun ConfigScreen(
     category: QuizCategory,
     isLongVideo: Boolean,
     onFormatChange: (Boolean) -> Unit,
-    totalQuestions: Int,
-    onCountChange: (Int) -> Unit,
     timerSeconds: Int,
     onTimerChange: (Int) -> Unit,
     onStartGame: () -> Unit,
@@ -265,13 +351,14 @@ fun ConfigScreen(
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Column {
+            Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "SOZLAMALAR: ${category.title}",
-                fontSize = 20.sp,
+                text = "${category.icon} ${category.title}",
+                fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
             Text("1. VIDEO FORMATI", color = Color(0xFF94A3B8), fontSize = 13.sp)
             Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
@@ -282,7 +369,7 @@ fun ConfigScreen(
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("16:9 YOUTUBE", color = Color.White)
+                    Text("16:9 ODDIY", color = if (isLongVideo) Color(0xFF0F172A) else Color.White, fontWeight = FontWeight.Bold)
                 }
                 Spacer(modifier = Modifier.width(8.dp))
                 Button(
@@ -292,64 +379,71 @@ fun ConfigScreen(
                     ),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("9:16 SHORTS", color = Color.White)
+                    Text("9:16 SHORTS", color = if (!isLongVideo) Color(0xFF0F172A) else Color.White, fontWeight = FontWeight.Bold)
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
-            Text("2. SAVOLLAR SONI: $totalQuestions", color = Color(0xFF94A3B8), fontSize = 13.sp)
-            Slider(
-                value = totalQuestions.toFloat(),
-                onValueChange = { onCountChange(it.toInt()) },
-                valueRange = 4f..10f,
-                steps = 1
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Text("3. TAYMER (SONIYA): $timerSeconds s", color = Color(0xFF94A3B8), fontSize = 13.sp)
+            Text("2. TAYMER: $timerSeconds soniya", color = Color(0xFF94A3B8), fontSize = 13.sp)
             Slider(
                 value = timerSeconds.toFloat(),
                 onValueChange = { onTimerChange(it.toInt()) },
-                valueRange = 5f..15f
+                valueRange = 5f..15f,
+                colors = SliderDefaults.colors(thumbColor = Color(0xFF38BDF8))
             )
         }
 
-        Button(
-            onClick = onStartGame,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22C55E)),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(60.dp)
-        ) {
-            Text(
-                text = "O'YINNI BOSHLASH",
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
+        Column {
+            Button(
+                onClick = onStartGame,
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22C55E)),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(58.dp)
+            ) {
+                Text(
+                    text = "O'YINNI BOSHLASH",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            OutlinedButton(
+                onClick = onBack,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth().height(50.dp)
+            ) {
+                Text("ORQAGA", color = Color.White)
+            }
         }
     }
 }
 
 @Composable
-fun QuizScreen(
-    question: QuizQuestion,
+fun VisualQuizScreen(
+    category: QuizCategory,
+    question: VisualQuestion,
     questionNumber: Int,
     totalQuestions: Int,
     timerSeconds: Int,
     onAnswerSelected: (Boolean) -> Unit,
     onNext: () -> Unit
 ) {
-    var selectedOption by remember { mutableStateOf<Int?>(null) }
-    var timeLeft by remember { mutableStateOf(timerSeconds) }
+    var selectedIndex by remember(questionNumber) { mutableStateOf<Int?>(null) }
+    var timeLeft by remember(questionNumber) { mutableStateOf(timerSeconds) }
 
-    LaunchedEffect(Unit) {
-        while (timeLeft > 0 && selectedOption == null) {
-            delay(1000L)
-            timeLeft--
+    LaunchedEffect(questionNumber, selectedIndex) {
+        if (selectedIndex == null) {
+            while (timeLeft > 0) {
+                delay(1000L)
+                timeLeft--
+            }
+            if (timeLeft == 0 && selectedIndex == null) {
+                selectedIndex = -1
+            }
         }
     }
 
@@ -360,83 +454,166 @@ fun QuizScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween
     ) {
+        // Ustki panel
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
                 text = "Savol $questionNumber / $totalQuestions",
-                color = Color.White,
+                color = Color(0xFF94A3B8),
+                fontSize = 16.sp,
                 fontWeight = FontWeight.Bold
             )
-            Text(
-                text = "$timeLeft s",
-                color = Color(0xFF38BDF8),
-                fontWeight = FontWeight.Bold
-            )
-        }
-
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .padding(vertical = 12.dp)
-        ) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(16.dp),
-                verticalArrangement = Arrangement.Center
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (timeLeft <= 3) Color(0xFFEF4444) else Color(0xFF334155))
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = question.question,
+                    text = "$timeLeft s",
                     color = Color.White,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
         }
 
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            question.options.forEachIndexed { index, optionText ->
-                val isAnswered = selectedOption != null
-                val isCorrect = index == question.correctIndex
-                val isSelected = index == selectedOption
+        // Savol sarlavhasi
+        Text(
+            text = question.title,
+            color = Color.White,
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(vertical = 8.dp)
+        )
 
-                val targetColor = when {
-                    !isAnswered -> Color(0xFF334155)
-                    isCorrect -> Color(0xFF22C55E)
-                    isSelected && !isCorrect -> Color(0xFFEF4444)
-                    else -> Color(0xFF334155)
+        // Rasmli kataklar (Ortiqchasini top / Farqini top)
+        if (question.gridItems.isNotEmpty()) {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(question.gridCols),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(340.dp)
+            ) {
+                itemsIndexed(question.gridItems) { index, emoji ->
+                    val isAnswered = selectedIndex != null
+                    val isOdd = index == question.oddIndex
+                    val isClicked = index == selectedIndex
+
+                    val bgColor = when {
+                        !isAnswered -> Color(0xFF334155)
+                        isOdd -> Color(0xFF22C55E)
+                        isClicked && !isOdd -> Color(0xFFEF4444)
+                        else -> Color(0xFF1E293B)
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(bgColor)
+                            .border(
+                                width = if (isAnswered && isOdd) 3.dp else 0.dp,
+                                color = Color.Yellow,
+                                shape = RoundedCornerShape(14.dp)
+                            )
+                            .clickable(enabled = !isAnswered) {
+                                selectedIndex = index
+                                onAnswerSelected(isOdd)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = emoji,
+                            fontSize = if (question.gridCols == 3) 40.sp else 30.sp
+                        )
+                    }
                 }
-                val bgColor by animateColorAsState(targetColor, label = "optionColor")
+            }
+        } else {
+            // Katta emoji + variantlar (Hayvonni top / Taomni top)
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF1E293B)),
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(170.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                    Text(text = question.bigEmoji, fontSize = 96.sp)
+                }
+            }
 
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(bgColor)
-                        .clickable(enabled = !isAnswered) {
-                            selectedOption = index
-                            onAnswerSelected(isCorrect)
-                        }
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = optionText, color = Color.White, fontWeight = FontWeight.Medium)
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                question.options.forEachIndexed { index, optionText ->
+                    val isAnswered = selectedIndex != null
+                    val isCorrect = index == question.correctIndex
+                    val isClicked = index == selectedIndex
+
+                    val targetColor = when {
+                        !isAnswered -> Color(0xFF334155)
+                        isCorrect -> Color(0xFF22C55E)
+                        isClicked && !isCorrect -> Color(0xFFEF4444)
+                        else -> Color(0xFF334155)
+                    }
+                    val bgColor by animateColorAsState(targetColor, label = "optColor")
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(bgColor)
+                            .clickable(enabled = !isAnswered) {
+                                selectedIndex = index
+                                onAnswerSelected(isCorrect)
+                            }
+                            .padding(16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = optionText,
+                            color = Color.White,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
                 }
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        if (selectedOption != null) {
-            Button(
-                onClick = onNext,
-                modifier = Modifier.fillMaxWidth().height(54.dp)
-            ) {
-                Text("KEYINGISI", fontWeight = FontWeight.Bold)
+        // Keyingisi tugmasi
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(70.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selectedIndex != null) {
+                Button(
+                    onClick = onNext,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8)),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                ) {
+                    Text(
+                        text = if (questionNumber == totalQuestions) "NATIJANI KO'RISH" else "KEYINGI SAVOL",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF0F172A)
+                    )
+                }
             }
         }
     }
@@ -450,36 +627,47 @@ fun ResultScreen(
     onHome: () -> Unit
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        Text(text = "🏆", fontSize = 64.sp)
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = "NATIJA",
             fontSize = 32.sp,
-            fontWeight = FontWeight.Bold,
+            fontWeight = FontWeight.ExtraBold,
             color = Color(0xFF38BDF8)
         )
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = "$score / $total",
-            fontSize = 48.sp,
+            fontSize = 54.sp,
             fontWeight = FontWeight.Bold,
             color = Color.White
         )
-        Spacer(modifier = Modifier.height(32.dp))
+        Spacer(modifier = Modifier.height(36.dp))
         Button(
             onClick = onRestart,
-            modifier = Modifier.fillMaxWidth().height(50.dp)
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF22C55E)),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier
+                .fillMaxWidth(0.85f)
+                .height(54.dp)
         ) {
-            Text("QAYTA O'YNASH")
+            Text("QAYTA O'YNASH", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Color.White)
         }
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         OutlinedButton(
             onClick = onHome,
-            modifier = Modifier.fillMaxWidth().height(50.dp)
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier
+                .fillMaxWidth(0.85f)
+                .height(54.dp)
         ) {
-            Text("BOSH MENYU")
+            Text("BOSH MENYU", fontSize = 16.sp, color = Color.White)
         }
     }
 }
