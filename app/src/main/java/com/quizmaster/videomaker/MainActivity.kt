@@ -45,32 +45,32 @@ data class OddOneOutLevel(
 val alienQuizLevels = listOf(
     OddOneOutLevel(
         levelNumber = 1,
-        difficulty = "OSON",
-        title = "ORTIQCHASINI TOPING!",
+        difficulty = "EASY",
+        title = "FIND THE ODD ONE OUT!",
         normalEmoji = "🐱",
         oddEmoji = "🐸",
         cols = 5,
         rows = 6,
         oddIndex = 13,
         bgColors = listOf(Color(0xFF4C1D95), Color(0xFF2563EB)),
-        answerHint = "Yashil baqa!"
+        answerHint = "Green frog!"
     ),
     OddOneOutLevel(
         levelNumber = 2,
-        difficulty = "OSON",
-        title = "ORTIQCHASINI TOPING!",
+        difficulty = "EASY",
+        title = "FIND THE ODD ONE OUT!",
         normalEmoji = "😀",
         oddEmoji = "😈",
         cols = 5,
         rows = 6,
         oddIndex = 6,
         bgColors = listOf(Color(0xFF047857), Color(0xFF10B981)),
-        answerHint = "Binafsha smaylik!"
+        answerHint = "Purple smiley!"
     ),
     OddOneOutLevel(
         levelNumber = 3,
-        difficulty = "OSON",
-        title = "ORTIQCHASINI TOPING!",
+        difficulty = "EASY",
+        title = "FIND THE ODD ONE OUT!",
         normalEmoji = "🍕",
         oddEmoji = "🍔",
         cols = 5,
@@ -81,39 +81,39 @@ val alienQuizLevels = listOf(
     ),
     OddOneOutLevel(
         levelNumber = 4,
-        difficulty = "O'RTA",
-        title = "ORTIQCHASINI TOPING!",
+        difficulty = "MEDIUM",
+        title = "FIND THE ODD ONE OUT!",
         normalEmoji = "🚗",
         oddEmoji = "🚕",
         cols = 6,
         rows = 7,
         oddIndex = 18,
         bgColors = listOf(Color(0xFF1D4ED8), Color(0xFF3B82F6)),
-        answerHint = "Sariq taksi!"
+        answerHint = "Yellow taxi!"
     ),
     OddOneOutLevel(
         levelNumber = 5,
-        difficulty = "O'RTA",
-        title = "ORTIQCHASINI TOPING!",
+        difficulty = "MEDIUM",
+        title = "FIND THE ODD ONE OUT!",
         normalEmoji = "🍎",
         oddEmoji = "🍅",
         cols = 6,
         rows = 7,
         oddIndex = 31,
         bgColors = listOf(Color(0xFF6D28D9), Color(0xFF9333EA)),
-        answerHint = "Pomidor!"
+        answerHint = "Tomato!"
     ),
     OddOneOutLevel(
         levelNumber = 6,
-        difficulty = "QIYIN",
-        title = "ORTIQCHASINI TOPING!",
+        difficulty = "HARD",
+        title = "FIND THE ODD ONE OUT!",
         normalEmoji = "⭐",
         oddEmoji = "🌟",
         cols = 6,
         rows = 7,
         oddIndex = 9,
         bgColors = listOf(Color(0xFF0F766E), Color(0xFF14B8A6)),
-        answerHint = "Yaltiroq yulduz!"
+        answerHint = "Glowing star!"
     )
 )
 
@@ -327,14 +327,14 @@ fun AlienQuizGameScreen(
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = if (isRevealed) "VAQT TUGADI!" else level.title,
+                        text = if (isRevealed) "TIME'S UP!" else level.title,
                         color = Color.White,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.sp
                     )
                     Text(
-                        text = if (isRevealed) level.answerHint else "${level.difficulty} • $level.levelNumber / $totalLevels",
+                        text = if (isRevealed) level.answerHint else "${level.difficulty} • ${level.levelNumber} / $totalLevels",
                         color = Color(0xFFFDE047),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold
@@ -357,7 +357,7 @@ fun AlienQuizGameScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .padding(vertical = 12.dp)
+                    .padding(vertical = 6.dp)
                     .clip(RoundedCornerShape(22.dp))
                     .background(Color(0xFFFFFBEB))
                     .border(
@@ -420,7 +420,7 @@ fun AlienQuizGameScreen(
                         ) {
                             Text(
                                 text = emoji,
-                                fontSize = if (level.cols == 5) 34.sp else 28.sp
+                                fontSize = if (level.cols == 5) 30.sp else 24.sp
                             )
                         }
                     }
